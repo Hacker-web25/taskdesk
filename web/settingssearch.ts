@@ -51,6 +51,7 @@ const SECTION_WORDS: Partial<Record<SettingsId, string>> = {
   slack: "slack app workspace direct message chat messenger assistant",
   discord: "discord bot server direct message chat messenger assistant",
   email: "email mail mailbox imap smtp gmail icloud app password assistant",
+  "browser-sites": "proxy exit vpn country careful residential ip cloudflare bot check route sites",
   browser: "browser chrome live view server browser taskdesk chrome agent browser proxy exit careful sensitive sites sign out",
   webhooks: "webhooks incoming webhook trigger url token ci sentry form funnel api post",
   memory: "memory remember notes forget facts what agents know",
@@ -286,12 +287,15 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   // Personal assistant
   { section: "chats", label: "Chat apps", words: "personal assistant messengers whatsapp telegram slack discord email" }, // i18n-ignore
   // WhatsApp
-  { section: "whatsapp", label: "Link a number", words: "link whatsapp qr code pairing code number", find: "Link a number" }, // i18n-ignore
+  { section: "whatsapp", label: "Step 1: Your own WhatsApp number", words: "own personal number my whatsapp", find: "Step 1: Your own WhatsApp number" }, // i18n-ignore
+  { section: "whatsapp", label: "Your WhatsApp number", group: "Step 1: Your own WhatsApp number", words: "own personal phone number" }, // i18n-ignore
+  { section: "whatsapp", label: "Step 2: A second WhatsApp for Taskdesk", words: "second number whatsapp business esim sim prepaid", find: "Step 2: A second WhatsApp for Taskdesk" }, // i18n-ignore
+  { section: "whatsapp", label: "Step 3: Link the second WhatsApp", words: "link a number whatsapp qr code pairing code", find: "Step 3: Link the second WhatsApp" }, // i18n-ignore
   { section: "whatsapp", label: "Privacy", group: "WhatsApp", words: "data privacy log stored off" }, // i18n-ignore
   { section: "whatsapp", label: "Your chat", words: "chat assistant" }, // i18n-ignore
   { section: "whatsapp", label: "Runs on the number of", group: "Your chat", words: "shared number guest invite" }, // i18n-ignore
   { section: "whatsapp", label: "Linked number", words: "linked device number unlink" }, // i18n-ignore
-  { section: "whatsapp", label: "The number Taskdesk uses", group: "Linked number", words: "phone number" }, // i18n-ignore
+  { section: "whatsapp", label: "The second number", group: "Step 3: Link the second WhatsApp", words: "phone number" }, // i18n-ignore
   { section: "whatsapp", label: "Agent's folder for this chat", group: "Linked number", words: "notes folder threads" }, // i18n-ignore
   { section: "whatsapp", label: "Who may write to the assistant", words: "allowlist allow numbers contacts invite" }, // i18n-ignore
   { section: "whatsapp", label: "Add a number", group: "Who may write to the assistant", words: "allow number contact" }, // i18n-ignore
@@ -302,8 +306,9 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { section: "browser", label: "Live view", words: "server browser chrome watch sign in paste key", only: ["server"] }, // i18n-ignore
   { section: "browser", label: "Network exit per site", words: "proxy exit vpn country careful residential ip cloudflare bot check route", only: ["server"] }, // i18n-ignore
   { section: "browser", label: "Sign out after each task", words: "sensitive sites wipe cookies sign out production dashboard", only: ["server"] }, // i18n-ignore
-  { section: "browser", label: "All other sites", group: "Network exit per site", words: "proxy exit vpn country careful residential ip cloudflare bot check captcha route", only: ["server"] }, // i18n-ignore
-  { section: "browser", label: "Add a site", group: "Network exit per site", words: "proxy exit careful route move site", only: ["server"] }, // i18n-ignore
+  { section: "browser-sites", label: "All other sites", words: "proxy exit vpn country careful residential ip cloudflare bot check captcha route", only: ["server"] }, // i18n-ignore
+  { section: "browser-sites", label: "Find a site", words: "search filter site list careful", only: ["server"] }, // i18n-ignore
+  { section: "browser-sites", label: "Add a site", words: "proxy exit careful route move site", only: ["server"] }, // i18n-ignore
   { section: "browser", label: "Add a site", group: "Sign out after each task", words: "sensitive sites wipe cookies sign out production dashboard", only: ["server"] }, // i18n-ignore
   // Webhooks
   { section: "webhooks", label: "Webhooks", words: "incoming webhook url token ci sentry form funnel" }, // i18n-ignore
@@ -312,7 +317,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { section: "webhooks", label: "Create webhook", group: "Active webhooks", words: "add new incoming webhook token form", find: "Active webhooks" }, // i18n-ignore
   { section: "webhooks", label: "Name", group: "Create webhook", words: "webhook label title", find: "Active webhooks" }, // i18n-ignore
   { section: "webhooks", label: "Default folder", group: "Create webhook", words: "cwd directory path repo", find: "Active webhooks" }, // i18n-ignore
-  { section: "webhooks", label: "May reply to existing tasks", group: "Create webhook", words: "reply taskId existing task allowReply", find: "Active webhooks" }, // i18n-ignore
+  { section: "webhooks", label: "May reply to existing tasks", group: "Create webhook", words: "reply taskId existing task allowReply link pull request deploy route same task", find: "Active webhooks" }, // i18n-ignore
   { section: "webhooks", label: "Secret token", group: "Create webhook", words: "generate create token key", find: "Active webhooks" }, // i18n-ignore
   { section: "webhooks", label: "Active webhooks", group: "Webhooks", words: "list revoke active tokens" }, // i18n-ignore
   { section: "webhooks", label: "No incoming webhooks yet", group: "Active webhooks", words: "empty off" }, // i18n-ignore

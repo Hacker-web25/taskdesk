@@ -259,6 +259,18 @@ object Demo {
     fun reset() { synchronized(this) { state = State(System.currentTimeMillis()) } }
 
     /** One call of the phone listener, answered here: the JSON text the server would send. */
+    /** Settings › Tasks and replies: the person's own switches (the demo keeps them with the person). */
+    private fun personal(s: State): Map<String, Any?> = mapOf(
+        "smartOrder" to (s.me["smartOrder"] ?: false), "bots" to (s.me["bots"] ?: true), "onlyMine" to (s.me["onlyMine"] ?: false),
+        "sameTask" to (s.me["sameTask"] ?: false), "quietFyi" to (s.me["quietFyi"] ?: true), "fullContext" to (s.me["fullContext"] ?: false),
+        "defaultFolder" to s.me["defaultFolder"],
+    )
+
+    /** Settings › Dictation: languages, dictionary and snippets of the demo person. */
+    private fun speechPrefs(s: State): Map<String, Any?> = mapOf(
+        "languages" to (s.me["speech.languages"] ?: emptyList<String>()), "words" to (s.me["speech.words"] ?: emptyList<Any>()), "snippets" to (s.me["speech.snippets"] ?: emptyList<Any>()),
+    )
+
     fun handle(path: String, method: String, body: String?): String = synchronized(this) {
         val s = state ?: State(System.currentTimeMillis()).also { state = it }
         val now = System.currentTimeMillis()
@@ -301,10 +313,12 @@ object Demo {
                 url == "/api/connectors/prompt" -> encode(mapOf("prompt" to "Connect " + (CATALOG_TITLES[path.substringAfter("id=", "").substringBefore('&')] ?: "it") + " as a connector for all my agents."))
                 url == "/api/logins/summary" -> encode(mapOf("broken" to if (s.stripeKeyOk) 0 else 1))
                 url == "/api/providers" -> encode(mapOf("providers" to listOf(mapOf("id" to "claude", "kind" to "claude", "name" to "Claude", "ready" to true, "status" to "ok"))))
+                url == "/api/settings/personal" -> encode(personal(s))
+                url == "/api/speech/prefs" -> encode(mapOf("prefs" to speechPrefs(s), "appLanguage" to (s.me["language"] ?: "en")))
                 url == "/api/settings/favorites" -> encode(mapOf("favorites" to (s.me["favorites"] ?: emptyList<Any>())))
                 url == "/api/usage" -> usage(now)
                 url == "/api/folders" -> encode(listOf("api", "web-app", "admin", "infra", "docs").mapIndexed { i, d -> mapOf("path" to S + d, "recent" to (i < 2)) })
-                url == "/api/places" -> encode(listOf(mapOf("id" to "auto", "name" to "Auto", "default" to true), mapOf("id" to "mac", "name" to "This server", "default" to false, "tasks" to 3, "status" to mapOf("ok" to true, "memAvailableMb" to 41000, "memTotalMb" to 64000)), mapOf("id" to "laptop", "name" to "Your computer", "default" to false, "tasks" to 0, "status" to mapOf("ok" to true, "memAvailableMb" to 9000, "memTotalMb" to 16000))))
+                url == "/api/places" -> encode(listOf(mapOf("id" to "auto", "name" to "Auto", "default" to true), mapOf("id" to "mac", "name" to "This server", "default" to false, "tasks" to 3, "status" to mapOf("ok" to true, "memAvailableMb" to 41000, "memTotalMb" to 64000)), mapOf("id" to "laptop", "name" to "Your computer", "mac" to true, "default" to false, "tasks" to 1, "status" to mapOf("ok" to true, "memAvailableMb" to 9000, "memTotalMb" to 16000)), mapOf("id" to "build", "name" to "Build server", "ssh" to "ci@build.example.com", "default" to false, "tasks" to 0, "status" to mapOf("ok" to true, "memAvailableMb" to 30000, "memTotalMb" to 32000)), mapOf("id" to "old", "name" to "Old box", "ssh" to "me@old.example.com", "default" to false, "tasks" to 0, "status" to mapOf("ok" to false, "error" to "Not reachable"))))
                 url == "/api/mesh" -> encode(mapOf("on" to true, "devices" to listOf(mapOf("id" to "1", "name" to "work-laptop", "ip" to "100.64.0.2", "online" to true), mapOf("id" to "2", "name" to "phone", "ip" to "100.64.0.3", "online" to false, "lastSeen" to "2026-12-01T09:00:00Z"))))
                 p.size == 4 && p[1] == "tasks" && p[3] == "events" -> { if (p[2] == "t12") askToPay(s, now); encode(s.events[p[2]] ?: emptyList<Any>()) }
                 url == "/api/vault" -> encode(mapOf("logins" to mapOf("person" to "demo", "grants" to s.grants)))
@@ -326,6 +340,8 @@ object Demo {
             }
             url == "/api/settings/working-chip" -> { s.me["workingChip"] = b["on"] == true; return encode(mapOf("on" to s.me["workingChip"])) }
             url == "/api/settings/voice" -> return encode(mapOf("on" to false))
+            url == "/api/settings/personal" -> { b.forEach { (k, v) -> s.me[k] = v }; return encode(personal(s)) }
+            url == "/api/speech/prefs" -> { b.forEach { (k, v) -> s.me["speech." + k] = v }; return encode(mapOf("prefs" to speechPrefs(s))) }
             url == "/api/settings/favorites" -> { s.me["favorites"] = b["favorites"] ?: emptyList<Any>(); return encode(mapOf("favorites" to s.me["favorites"])) }
             url == "/api/settings/name" -> { s.me["name"] = (b["name"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: s.me["name"]; return encode(mapOf("name" to s.me["name"])) }
             url == "/api/settings/names-in-app-language" -> { s.me["namesInAppLanguage"] = b["on"] == true; return encode(mapOf("on" to s.me["namesInAppLanguage"])) }

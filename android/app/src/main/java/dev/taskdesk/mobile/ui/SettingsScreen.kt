@@ -96,6 +96,17 @@ class SettingsActions(
     val saveName: (suspend (String) -> String)? = null,
     /** Settings › Profile › Task names in the app's language. */
     val namesInAppLanguage: (Boolean) -> Unit = {},
+    /** Settings › Tasks and replies: the person's own switches and default folder (GET/POST /api/settings/personal, one key at a time). */
+    val loadPersonal: (suspend () -> kotlinx.serialization.json.JsonObject)? = null,
+    val savePersonal: (suspend (String, Any?) -> kotlinx.serialization.json.JsonObject)? = null,
+    val folders: (suspend () -> List<dev.taskdesk.mobile.api.Folder>)? = null,
+    /** Settings › Profile › Profile picture (a shared server only). */
+    val loadPicture: (suspend () -> dev.taskdesk.mobile.api.ProfilePicture)? = null,
+    val savePicture: (suspend (Map<String, Any?>) -> dev.taskdesk.mobile.api.ProfilePicture)? = null,
+    /** Settings › Dictation: languages, dictionary and snippets (GET/POST /api/speech/prefs), and a test recording's text. */
+    val loadSpeech: (suspend () -> dev.taskdesk.mobile.api.SpeechState)? = null,
+    val saveSpeech: (suspend (Map<String, Any?>) -> dev.taskdesk.mobile.api.SpeechPrefs)? = null,
+    val testDictation: (suspend (ByteArray) -> String)? = null,
 )
 
 /** Which page of Settings is open (Profile, Behavior, Voice, AI models, Care, its reported bugs); it stays while another
@@ -106,7 +117,7 @@ object SettingsNav {
 
 /**
  * Settings, the same tree on web, iPhone and Android (web/settings.cases.json, SettingsTree.kt): the profile card, then
- * the groups You, AI, Access, Devices and Taskdesk with their sections in the spec's order. A section the app cannot
+ * the groups Preferences, AI, Access, Devices and Taskdesk with their sections in the spec's order. A section the app cannot
  * show right now (the demo, no computer paired) is left out, never moved.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -135,7 +146,7 @@ fun SettingsScreen(
         when (page) {
             "profile" -> ProfilePage(me, offline, demo, actions, close)
             "behavior" -> BehaviorPage(me, autoNext, offline, actions, close)
-            "voice" -> VoicePage(me, serverState?.isServer ?: (me?.multiplayer == true), close)
+            "voice" -> VoicePage(me, serverState?.isServer ?: (me?.multiplayer == true), offline, actions, close)
             "accounts" -> AiModelsPage(me, accounts, providers, offline, usageRefreshing, actions, close)
             "care" -> CarePage(
                 actions.loadCare, actions.setCare, offline, bugReports, actions.reportBug,

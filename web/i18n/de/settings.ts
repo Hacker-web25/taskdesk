@@ -1,6 +1,7 @@
 // German for the settings area of the UI (see web/i18n/de.ts). Keys are the English source strings.
 export const DE_SETTINGS: Record<string, string> = {
   "You": "Du",
+  "Preferences": "Vorlieben",
   "AI": "KI",
   "Access": "Zugriff",
   "Devices": "Geräte",
@@ -682,7 +683,7 @@ export const DE_SETTINGS: Record<string, string> = {
   "Optional folder when the payload does not pass one": "Optionaler Ordner, wenn die Anfrage keinen angibt",
   "~/code/app (optional)": "~/code/app (optional)",
   "May reply to existing tasks": "Darf auf bestehende Aufgaben antworten",
-  "Off by default so an external payload cannot inject messages into unrelated active tasks.": "Standardmäßig aus, damit externe Anfragen keine Nachrichten in andere aktive Aufgaben einschleusen können.",
+  "Off by default. When on, a delivery that names a link one of your open tasks made (its pull request, its deploy) goes into that task instead of starting one.": "Standardmäßig aus. Wenn an, geht eine Anfrage, die einen Link nennt, den eine deiner offenen Aufgaben erzeugt hat (ihr Pull Request, ihr Deploy), in diese Aufgabe, statt eine neue zu starten.",
   "Toggle whether this webhook may reply to existing tasks via taskId": "Umschalten, ob dieser Webhook über taskId auf bestehende Aufgaben antworten darf",
   "Replies: on": "Antworten: an",
   "Replies: off": "Antworten: aus",
@@ -798,4 +799,13 @@ export const DE_SETTINGS: Record<string, string> = {
   "Production dashboards and other sensitive sites: their sign-ins are deleted when a task's turn ends, so no agent stays signed in.": "Produktions-Dashboards und andere sensible Websites: Ihre Anmeldungen werden gelöscht, wenn der Zug einer Aufgabe endet, damit kein Agent angemeldet bleibt.",
   "Only an admin changes this list.": "Nur ein Admin ändert diese Liste.",
   "No sites yet": "Noch keine Websites",
+  "Careful": "Vorsichtig",
+  "Every site uses the default exit": "Alle Websites nutzen den Standard-Ausgang",
+  "{n} sites through {exit}": "{n} Websites über {exit}",
+  "Remove {site}": "{site} entfernen",
+  "Find a site": "Website finden",
+  "Search {n} sites": "{n} Websites durchsuchen",
+  "No site matches “{q}”": "Keine Website passt zu „{q}“",
+  "Pair your phone: tasks, cards and approvals on the go": "Handy koppeln: Aufgaben, Karten und Freigaben unterwegs",
+  "Keys for programs and connectors": "Schlüssel für Programme und Konnektoren",
 };
