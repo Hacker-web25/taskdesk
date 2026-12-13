@@ -24,6 +24,8 @@ struct NewTaskView: View {
     @State private var providers: [ProviderUsage] = []
     @State private var pickingModel = false
     @State private var error: String?
+    /// The project of a draft that did not start and came back here (when New task opened outside a project).
+    @State private var draftProject: String?
     @FocusState private var focused: Bool
     // Held, not observed (see TaskDetailView): only the voice row below observes them.
     @State private var dictation = Dictation()
@@ -134,6 +136,11 @@ struct NewTaskView: View {
                     }
                 }
                 if let error { Text(error).foregroundStyle(.red) }
+                // More drafts that did not start wait: one comes back each time New task opens empty (web NewSession).
+                if !store.waitingDrafts.isEmpty {
+                    Text(prompt.isEmpty ? tr("Reopen New task to recover the saved draft.") : tr("Send or clear this draft, then reopen New task to recover the previous one."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
             .sheet(isPresented: $pickingModel) {
                 if let api = store.api {
@@ -162,11 +169,17 @@ struct NewTaskView: View {
             .onAppear { DictationJobs.shared.show(DictationJobs.newTask) { said in prompt = LiveSpeech.join(prompt, said) } }
             .onDisappear { DictationJobs.shared.hide(DictationJobs.newTask) }
             .task {
-                if let d = store.newTaskDraft, prompt.isEmpty {
-                    prompt = d
-                    if let id = store.newTaskDraftId { kept = (id, d) }
-                    store.newTaskDraft = nil
-                    store.newTaskDraftId = nil
+                // Chosen once, on opening: a start that fails later never changes the text being typed.
+                if prompt.isEmpty {
+                    if let d = store.newTaskDraft {
+                        prompt = d
+                        store.newTaskDraft = nil
+                    } else if let w = WaitingDraft.take(&store.waitingDrafts, project: project?.id) {
+                        prompt = w.text
+                        kept = (w.id, w.text)
+                        draftProject = w.projectId
+                        error = w.error
+                    }
                 }
                 takeShared()
                 #if DEBUG
@@ -319,7 +332,7 @@ struct NewTaskView: View {
         let files = self.files
         let cwd = self.cwd, place = self.place, incognito = self.incognito
         let pick = incognito ? nil : model, picks = incognito ? [:] : traits
-        let projectId = project?.id
+        let projectId = project?.id ?? draftProject
         // The new task shows under its project at once (the projects are read again only every 20 s).
         if let projectId, !incognito { store.projects?.taskProjects[id] = projectId }
         if let file {
@@ -354,9 +367,9 @@ struct NewTaskView: View {
                     return
                 }
                 store.drop(id)
-                store.newTaskDraft = text
-                store.newTaskDraftId = id
-                store.failure = tr("The task did not start: {message}", ["message": error.localizedDescription])
+                let why = tr("The task did not start: {message}", ["message": error.localizedDescription])
+                store.waitingDrafts.append(WaitingDraft(text: text, id: id, projectId: incognito ? nil : projectId, error: why))
+                store.failure = why
             }
         }
     }

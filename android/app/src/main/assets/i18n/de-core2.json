@@ -470,5 +470,7 @@
  "Names and terms to spell your way; words you correct after dictating are added automatically.": "Namen und Begriffe, die so geschrieben werden, wie du willst; Wörter, die du nach dem Diktieren korrigierst, kommen von selbst dazu.",
  "Cue": "Stichwort",
  "Cue, e.g. my calendar link": "Stichwort, z. B. mein Kalenderlink",
- "Say the cue while dictating and its text goes in instead; a dictation of only the cue becomes the whole text.": "Sag beim Diktieren das Stichwort, dann kommt sein Text an die Stelle; ein Diktat nur aus dem Stichwort wird der ganze Text."
+ "Say the cue while dictating and its text goes in instead; a dictation of only the cue becomes the whole text.": "Sag beim Diktieren das Stichwort, dann kommt sein Text an die Stelle; ein Diktat nur aus dem Stichwort wird der ganze Text.",
+ "Reopen New task to recover the saved draft.": "Öffne „Neue Aufgabe“ erneut, um den gespeicherten Entwurf wiederherzustellen.",
+ "Send or clear this draft, then reopen New task to recover the previous one.": "Sende oder lösche diesen Entwurf und öffne „Neue Aufgabe“ erneut, um den vorherigen Entwurf wiederherzustellen."
 }

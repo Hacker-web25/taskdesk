@@ -130,6 +130,7 @@ class MainActivity : ComponentActivity() {
                 val sending by store.sending.collectAsState()
                 val toast by store.toast.collectAsState()
                 val folders by store.folders.collectAsState()
+                val waitingDrafts by store.waitingDrafts.collectAsState()
                 val places by store.places.collectAsState()
                 val models by store.models.collectAsState()
                 val offline by store.offline.collectAsState()
@@ -224,11 +225,12 @@ class MainActivity : ComponentActivity() {
                 val notStarted by store.notStarted.collectAsState()
                 notStarted?.let { ns ->
                     androidx.compose.material3.AlertDialog(
-                        onDismissRequest = { store.keptDraft = ns.draft; store.notStarted.value = null },
+                        onDismissRequest = { store.notStarted.value = null },
                         title = { Text(tr("Not started")) },
                         text = { Text(ns.why) },
-                        confirmButton = { TextButton(onClick = { store.notStarted.value = null; store.shared.value = ns.draft }) { Text(tr("Open New task")) } },
-                        dismissButton = { TextButton(onClick = { store.keptDraft = ns.draft; store.notStarted.value = null }) { Text(tr("Later")) } },
+                        // An open New task keeps the text being typed; the draft waits for the next one.
+                        confirmButton = { TextButton(onClick = { store.notStarted.value = null; if (!newTask) { store.loadNewTask(); newTaskProject = null; newTask = true } }) { Text(tr("Open New task")) } },
+                        dismissButton = { TextButton(onClick = { store.notStarted.value = null }) { Text(tr("Later")) } },
                     )
                 }
                 // A wide window (a tablet, an opened foldable, a phone turned): rail, list and chat side by side (Wide.kt).
@@ -265,7 +267,7 @@ class MainActivity : ComponentActivity() {
                             if (!frame) { store.open(null); newTask = false }
                             t.go(); true
                         } ?: false
-                        Shortcuts.Key.NewTask -> { store.setTab(Store.Tab.TASKS); store.loadNewTask(); newTask = true; true }
+                        Shortcuts.Key.NewTask -> { store.setTab(Store.Tab.TASKS); if (!newTask) store.loadNewTask(); newTask = true; true }
                         Shortcuts.Key.Refresh -> { store.refresh(); if (open != null && !newTask) replyFocus++; true }
                         Shortcuts.Key.Back -> { onBackPressedDispatcher.onBackPressed(); true }
                         Shortcuts.Key.ToggleList -> if (frame && (open != null || newTask)) { listHidden = !listHidden; true } else false
@@ -295,7 +297,7 @@ class MainActivity : ComponentActivity() {
                         servers = if (pick == null && servers.size >= 2) dev.taskdesk.mobile.ui.ServerChoice.of(servers, serverKey, onSwitch = { store.switchServer(it) }, onAdd = { store.addingServer.value = true }) else null,
                         projects = projectsInfo, foldedProjects = foldedProjects, onFoldProject = store::toggleProject,
                         onOpenProject = { pid -> newTask = false; store.open(null); projectPage = pid },
-                        onNewInProject = { pid -> store.loadNewTask(); newTaskProject = pid; newTask = true },
+                        onNewInProject = { pid -> store.loadNewTask(pid); newTaskProject = pid; newTask = true },
                     )
                 }
                 val taskList: @Composable () -> Unit = { taskListFor(null) }
@@ -407,7 +409,8 @@ class MainActivity : ComponentActivity() {
                                 onDictate = store::dictate,
                                 onStart = { n -> store.newTask(n.prompt, n.cwd, n.place, n.provider, n.modelId, n.files, n.voice, n.incognito, n.traits, n.projectId) { newTask = false } },
                                 onOpenTask = { tid -> close(); store.refresh(); store.open(tid) },
-                                project = newTaskProject?.let { pid -> projectsInfo?.projects?.firstOrNull { it.id == pid } },
+                                project = (newTaskProject ?: shared?.projectId)?.let { pid -> projectsInfo?.projects?.firstOrNull { it.id == pid } },
+                                moreWaiting = waitingDrafts.isNotEmpty(),
                             )
                         }
                         open != null && (!frame || tab == Store.Tab.TASKS) -> {
@@ -501,7 +504,7 @@ class MainActivity : ComponentActivity() {
                                 person = Viewer.of(me).person ?: "",
                                 onBack = { projectPage = null },
                                 onOpen = { t -> store.openLoaded(t) },
-                                onNew = { store.loadNewTask(); newTaskProject = pid; newTask = true },
+                                onNew = { store.loadNewTask(pid); newTaskProject = pid; newTask = true },
                             )
                         }
                         else -> Scaffold(

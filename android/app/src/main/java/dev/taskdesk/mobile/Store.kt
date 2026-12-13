@@ -169,7 +169,8 @@ class Store(app: Application) : AndroidViewModel(app) {
         val groupBy: IssueRules.GroupBy get() = if (list) listGroup else boardGroup
         fun withGroup(g: IssueRules.GroupBy) = if (list) copy(listGroup = g) else copy(boardGroup = g)
     }
-    data class Shared(val text: String, val uris: List<Uri>)
+    /** `why` and `projectId`: a new task that did not start (`waitingDrafts`), with its error and project. */
+    data class Shared(val text: String, val uris: List<Uri>, val why: String? = null, val projectId: String? = null)
     /** `task`: the report is about it; `offer`: an offered report (an offer card's "See it first"). */
     data class BugAsk(val task: String?, val offer: String?, val at: Long = System.currentTimeMillis())
     /** `shot`: the JPEG taken before the sheet opened; `summary`: the offered report's error. */
@@ -1229,10 +1230,11 @@ class Store(app: Application) : AndroidViewModel(app) {
 
     fun rename(id: String, title: String) { if (title.isNotBlank()) action(id, "rename", mapOf("title" to title.trim())) }
 
-    /** The folders, places and models for a new task. */
-    fun loadNewTask() {
+    /** The folders, places and models for a new task that opens now (in `project`): with nothing shared, a new task
+     *  that did not start comes back into it. */
+    fun loadNewTask(project: String? = null) {
         val p = pairing.value ?: return
-        keptDraft?.let { if (shared.value == null) shared.value = it; keptDraft = null }
+        if (shared.value == null) NewTaskRules.take(waitingDrafts.value, project) { it.projectId }?.let { (d, rest) -> waitingDrafts.value = rest; shared.value = d }
         loadModels()
         viewModelScope.launch {
             runCatching { folders.value = Api(p).folders() }.onFailure { error.value = it.message }
@@ -1240,11 +1242,11 @@ class Store(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** A new task whose start failed (the iPhone's "Not started" alert): why, and its text and files for New task. */
-    data class NotStarted(val why: String, val draft: Shared)
+    /** A new task whose start failed (the iPhone's "Not started" alert): why. Its text and files wait in `waitingDrafts`. */
+    data class NotStarted(val why: String)
     val notStarted = MutableStateFlow<NotStarted?>(null)
-    /** "Later" on Not started: the text waits until New task opens next. */
-    var keptDraft: Shared? = null
+    /** New tasks that did not start: each New task that opens empty takes the first back (`loadNewTask`). */
+    val waitingDrafts = MutableStateFlow<List<Shared>>(emptyList())
     /** Tasks shown before Taskdesk has them (New task opens at once): they stay in the list until it answers. */
     private val starting = mutableMapOf<String, TaskItem>()
     /** When this phone started each of its new tasks (ms): a 404 for one of them is "not there yet" for a while
@@ -1282,15 +1284,15 @@ class Store(app: Application) : AndroidViewModel(app) {
         events.value = emptyList(); todos.value = TodosPage(); bots.value = emptyList()
         projects.value = null; projectsAt = 0
         chatLoadGen++; chatLoaded.value = false; chatLoadError.value = null; chatLoggedError = null
-        starting.clear(); startedAt.clear(); keptNewTask = null
+        starting.clear(); startedAt.clear(); keptIds.clear()
         listEtag = null
         archiveCursor = null
         archiveStarted = false
         archiveMore.value = true
     }
 
-    /** The text and id of the last new task that did not start (`newTask`). */
-    private var keptNewTask: Pair<String, String>? = null
+    /** The ids of new tasks that did not start, by their text (`newTask`). */
+    private val keptIds = mutableMapOf<String, String>()
 
     private fun withStarting(list: List<TaskItem>): List<TaskItem> =
         starting.values.filter { s -> list.none { it.id == s.id } } + list
@@ -1309,8 +1311,7 @@ class Store(app: Application) : AndroidViewModel(app) {
         val text = prompt.trim()
         // The same text as a task that did not start keeps its id (and so its Idempotency-Key): if that one did start
         // and only its answer was lost, the server answers with it instead of starting a second task (#984).
-        val id = keptNewTask?.takeIf { it.first == text && files.isEmpty() }?.second ?: NewTaskRules.newId()
-        keptNewTask = null
+        val id = keptIds.remove(text)?.takeIf { files.isEmpty() } ?: NewTaskRules.newId()
         val now = System.currentTimeMillis().toDouble()
         startedAt[id] = System.currentTimeMillis()
         starting[id] = TaskItem(id = id, title = NewTaskRules.title(text), cwd = if (cwd == "auto" || incognito) "~" else cwd, status = "working", busy = true, updatedAt = now, incognito = incognito.takeIf { it })
@@ -1333,8 +1334,10 @@ class Store(app: Application) : AndroidViewModel(app) {
                 starting.remove(id)
                 tasks.value = tasks.value.filter { it.id != id }
                 if (openTask.value == id) open(null)
-                if (files.isEmpty()) keptNewTask = text to id
-                notStarted.value = NotStarted(tr("The task did not start: {error}", "error" to (e.message ?: tr("no answer."))), Shared(prompt, files))
+                if (files.isEmpty()) keptIds[text] = id
+                val why = tr("The task did not start: {error}", "error" to (e.message ?: tr("no answer.")))
+                waitingDrafts.value = waitingDrafts.value + Shared(prompt, files, why, project)
+                notStarted.value = NotStarted(why)
             }
         }
     }

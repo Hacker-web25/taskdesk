@@ -288,7 +288,7 @@ export type ProviderStatus = {
   caps?: EngineCaps;
   /** Signs in with an account of its own ("ChatGPT", "Google") instead of a key. */
   signIn?: string;
-  /** The address can be set (local servers, custom endpoints). Missing on an older server. */
+  /** The address can be set (local servers, custom endpoints). */
   editableUrl?: boolean;
   ready: boolean;
   status: string;
@@ -312,12 +312,12 @@ export type LoginMethod = { id: string; label: string; kind: 'terminal' | 'key' 
 export type CatalogEntry = { kind: ProviderKind; agent?: string; label: string; hint: string; vendor?: string; docs?: string; installed?: boolean; install?: string; multi: boolean; account?: boolean };
 /** `existing`: the providers already added, without their live status. */
 export type ProviderCatalog = { entries: CatalogEntry[]; existing: ProviderStub[]; admin: boolean; canEdit: boolean; server: boolean; shared: boolean };
-/** The provider signs in with an account of its own (Codex: ChatGPT, Antigravity: Google). Older servers: by kind. */
-export const signsIn = (p: Pick<ProviderStatus, 'kind' | 'signIn'>) => !!p.signIn || p.kind === 'codex' || p.kind === 'antigravity' || p.kind === 'acp';
+/** The provider signs in with an account of its own (Codex: ChatGPT, Antigravity: Google). */
+export const signsIn = (p: Pick<ProviderStatus, 'signIn'>) => !!p.signIn;
 /** The logo of a provider (Logo.tsx): its kind, or for an ACP agent the agent itself, so each looks different. */
 export const logoKey = (p: Pick<ProviderStatus, 'kind' | 'agent'>) => (p.kind === 'acp' && p.agent ? p.agent : p.kind);
-/** The person may change the provider's address. Older servers: by kind. */
-export const urlEditable = (p: Pick<ProviderStatus, 'kind' | 'editableUrl'>) => p.editableUrl ?? !['claude', 'openrouter', 'codex', 'antigravity', 'acp'].includes(p.kind);
+/** The person may change the provider's address. */
+export const urlEditable = (p: Pick<ProviderStatus, 'editableUrl'>) => !!p.editableUrl;
 export type Use = { provider: string; model: string } | null;
 /** `kind: 'remind'`: a reminder the agent suggests (`at`, see remindAtOf in when.ts); `reply` goes to the agent when it is due. */
 /** `GET`/`POST /api/github/app` (server/github.ts `GithubApp`). */
