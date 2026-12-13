@@ -23,6 +23,7 @@ import { CHAT_TAIL } from "./chattail.ts";
 import { reportError } from "./errors.ts";
 import { OPEN_FIND, fold, hasFolded } from "./find.ts";
 import { hasPr, prQuery } from "./prs.ts";
+import { askArchive, foundInArchive, type ArchiveFound } from "./tasksearch.ts";
 import {
   AccountSwitch,
   TaskModel,
@@ -2453,11 +2454,14 @@ export function App() {
     };
   }, []);
 
+  // What the service found in the archive for the search box's text (below).
+  const [archiveFound, setArchiveFound] = useState<ArchiveFound>({ q: "", ids: new Set() });
   const byTab = useMemo(() => {
     const q = fold(query.trim()); // a Turkish İ or ı counts as i, as in ⌘F (find.ts)
     const pr = prQuery(query.trim().toLowerCase()); // "#123", "repo#123", a PR link (web/prs.ts)
     const match = (t: Task) =>
       !q ||
+      foundInArchive(t, query, archiveFound) ||
       hasFolded(t.title, q) ||
       hasFolded(t.cwd, q) ||
       hasFolded(t.prompt, q) ||
@@ -2489,7 +2493,7 @@ export function App() {
     out.input = rankFirst(out.input); // smart order (server/rank.ts), quiet
     for (const v of Object.keys(out) as View[]) out[v] = priorityFirst(out[v], now);
     return out;
-  }, [tasks, query, now, who, mp]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tasks, query, archiveFound, now, who, mp]); // eslint-disable-line react-hooks/exhaustive-deps
   // An open Inbox conversation shows its own session's chat on the right (its research, reasoning and your questions).
   const inboxSessionId = inboxThread ? inbox?.threads.find((t) => t.id === inboxThread)?.task : undefined;
   const inboxSession = inboxSessionId ? tasksAll.find((t) => t.id === inboxSessionId) ?? null : null;
@@ -2526,10 +2530,16 @@ export function App() {
   }, [loaded, tab, archiveNext, loadArchive]);
   useEffect(() => {
     const q = query.trim();
-    if (!loaded || tab !== "archived" || !q || archiveNext === null) return;
-    const timer = setTimeout(() => void api.archive(null, q).then((page) => setTasks((live) => mergeSome(live, page.tasks))).catch(() => {}), 250);
-    return () => clearTimeout(timer);
-  }, [loaded, tab, query, archiveNext]);
+    if (!loaded || tab !== "archived" || !q) return;
+    // Also with the whole archive paged in: the pages hold prompts and briefs cut.
+    return askArchive(
+      () => api.archive(null, q),
+      (page) => {
+        setTasks((live) => mergeSome(live, page.tasks));
+        setArchiveFound({ q, ids: new Set(page.tasks.map((t) => t.id)) });
+      },
+    );
+  }, [loaded, tab, query]);
   // The open task in full (the list leaves out its session details: slash commands, connectors, subagents), and a
   // task the list does not have (a link to an archived one) loaded on its own. Once per task and page load.
   // Wait while a newly started task is still being created on the server (no 404 before POST /api/tasks finishes).
